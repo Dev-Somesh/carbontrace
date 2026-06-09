@@ -13,6 +13,31 @@ const state = {
   currentView: 'calculator'
 };
 
+// ─── Persistence ──────────────────────────────────────────────────────────────
+const LS_USER_KEY    = 'carbontrace_userId';
+const SS_ENTRIES_KEY = 'carbontrace_entries';
+
+function saveSession() {
+  try {
+    sessionStorage.setItem(SS_ENTRIES_KEY, JSON.stringify(state.entries));
+  } catch (_) { /* storage full — silently skip */ }
+}
+
+function loadSession() {
+  try {
+    const saved = sessionStorage.getItem(SS_ENTRIES_KEY);
+    if (saved) state.entries = JSON.parse(saved);
+  } catch (_) { state.entries = []; }
+}
+
+function saveUserId(id) {
+  try { localStorage.setItem(LS_USER_KEY, id); } catch (_) {}
+}
+
+function loadUserId() {
+  try { return localStorage.getItem(LS_USER_KEY) || ''; } catch (_) { return ''; }
+}
+
 // ─── DOM References ───────────────────────────────────────────────────────────
 const $ = id => document.getElementById(id);
 
@@ -114,10 +139,13 @@ function populateCategorySelect() {
 
   const labels = {
     transport: '🚗 Transport',
-    energy: '⚡ Energy',
-    food: '🍽️ Food',
-    shopping: '🛍️ Shopping',
-    waste: '♻️ Waste'
+    energy:    '⚡ Energy',
+    food:      '🍽️ Food',
+    shopping:  '🛍️ Shopping',
+    waste:     '♻️ Waste',
+    water:     '🚿 Water',
+    digital:   '📺 Digital',
+    pets:      '🐾 Pets'
   };
 
   for (const category of Object.keys(state.catalog)) {
@@ -179,6 +207,9 @@ function updateAddButton() {
   els.addEntryBtn.disabled = !hasType || isNaN(qty) || qty < 0;
 }
 
+// ─── userId input — persist to localStorage ───────────────────────────────────
+els.userId.addEventListener('change', () => saveUserId(els.userId.value.trim()));
+
 // ─── Adding Entries ───────────────────────────────────────────────────────────
 els.addEntryBtn.addEventListener('click', () => {
   const category = els.categorySelect.value;
@@ -195,6 +226,7 @@ els.addEntryBtn.addEventListener('click', () => {
   const kg_co2e = parseFloat((factor * quantity).toFixed(4));
 
   state.entries.push({ category, type, quantity, kg_co2e, label, icon, unit });
+  saveSession();
   renderEntriesList();
   renderQuickSummary();
 
@@ -229,6 +261,7 @@ function renderEntriesList() {
   list.querySelectorAll('.entry-remove').forEach(btn => {
     btn.addEventListener('click', () => {
       state.entries.splice(parseInt(btn.dataset.index), 1);
+      saveSession();
       renderEntriesList();
       renderQuickSummary();
     });
@@ -317,8 +350,58 @@ els.saveBtn.addEventListener('click', async () => {
 // ─── Clear All ────────────────────────────────────────────────────────────────
 els.clearBtn.addEventListener('click', () => {
   state.entries = [];
+  saveSession();
   renderEntriesList();
 });
+
+// ─── SVG Donut Chart ──────────────────────────────────────────────────────────
+const CHART_COLORS = {
+  transport: '#2d6a4f', energy: '#f4a261', food:     '#e76f51',
+  shopping:  '#457b9d', waste:  '#52b788', water:    '#48cae4',
+  digital:   '#7209b7', pets:   '#f72585'
+};
+
+function buildSvgDonut(by_category) {
+  const entries = Object.entries(by_category).filter(([, v]) => v > 0);
+  const total   = entries.reduce((s, [, v]) => s + v, 0);
+  if (!total) return '';
+
+  const r = 56, cx = 72, cy = 72, sw = 22;
+  const C = 2 * Math.PI * r;
+  let cumLen = 0;
+
+  const slices = entries.map(([cat, val], i) => {
+    const len = (val / total) * C;
+    const offset = C * 0.25 - cumLen;
+    cumLen += len;
+    const color = CHART_COLORS[cat] || `hsl(${i * 47},60%,45%)`;
+    return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none"
+      stroke="${color}" stroke-width="${sw}"
+      stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}"
+      stroke-dashoffset="${offset.toFixed(2)}" />`;
+  }).join('');
+
+  const legend = entries.map(([cat, val], i) => {
+    const color = CHART_COLORS[cat] || `hsl(${i * 47},60%,45%)`;
+    return `<div style="display:flex;align-items:center;gap:6px;font-size:0.78rem">
+      <span style="width:10px;height:10px;border-radius:50%;background:${color};flex-shrink:0"></span>
+      <span style="color:var(--stone);text-transform:capitalize">${cat}</span>
+      <span style="margin-left:auto;font-weight:600">${val.toFixed(1)} kg</span>
+    </div>`;
+  }).join('');
+
+  return `<div class="insight-card" style="grid-column:span 2">
+    <div class="insight-label">Emissions Breakdown</div>
+    <div style="display:flex;align-items:center;gap:28px;flex-wrap:wrap;margin-top:12px">
+      <svg width="144" height="144" viewBox="0 0 144 144" aria-hidden="true" style="flex-shrink:0">
+        ${slices}
+        <text x="${cx}" y="${cy - 6}" text-anchor="middle" style="font-size:13px;font-weight:700;fill:var(--forest)">${total.toFixed(1)}</text>
+        <text x="${cx}" y="${cy + 10}" text-anchor="middle" style="font-size:9px;fill:var(--stone)">kg CO₂e</text>
+      </svg>
+      <div style="display:flex;flex-direction:column;gap:8px;flex:1;min-width:140px">${legend}</div>
+    </div>
+  </div>`;
+}
 
 // ─── Render Insights ──────────────────────────────────────────────────────────
 function renderInsights(insights, by_category) {
@@ -327,10 +410,11 @@ function renderInsights(insights, by_category) {
     return;
   }
 
-  const ratingClass = `rating-${insights.rating.replace('+', '\\+')}`;
   const pctClass = p => p > 150 ? 'pct-high' : p > 100 ? 'pct-mid' : 'pct-low';
 
   els.insightsContent.innerHTML = `
+    ${buildSvgDonut(by_category)}
+
     <!-- Rating Card -->
     <div class="insight-card">
       <div class="insight-label">Sustainability Rating</div>
@@ -459,10 +543,16 @@ function renderTracker(data) {
       </div>`;
   }).join('');
 
+  const userId = els.userId.value.trim();
   els.trackerContent.innerHTML = `
     ${summary}
     <div class="card" style="padding:0;overflow:hidden">
       ${rows}
+    </div>
+    <div style="margin-top:12px;text-align:right">
+      <a href="/api/track/${encodeURIComponent(userId)}/export"
+         download="carbontrace-${encodeURIComponent(userId)}.csv"
+         class="btn btn-secondary btn-sm">⬇ Export CSV</a>
     </div>`;
 
   // Attach delete handlers
@@ -548,7 +638,20 @@ function escHtml(str) {
 
 // ─── Init ─────────────────────────────────────────────────────────────────────
 async function init() {
+  // Restore userId from localStorage
+  const savedUserId = loadUserId();
+  if (savedUserId) els.userId.value = savedUserId;
+
+  // Restore session entries from sessionStorage
+  loadSession();
+
   await loadCatalog();
+
+  // Re-render restored entries after catalog loads (so labels/icons are available)
+  if (state.entries.length > 0) {
+    renderEntriesList();
+    renderQuickSummary();
+  }
 }
 
 init();

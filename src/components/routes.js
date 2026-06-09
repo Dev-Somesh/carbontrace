@@ -3,16 +3,19 @@
 const express = require('express');
 const router = express.Router();
 
-const {
-  calculateTotalFootprint,
-  generateInsights,
-  getActivityCatalog,
-  getReductionPlan,
-  calculateEntryEmissions
-} = require('../utils/calculator');
-
-const { validate, footprintSchema, reductionPlanSchema } = require('../utils/validators');
+const calculator = require('../utils/calculator');
+const { validate, footprintSchema, reductionPlanSchema, updateEntrySchema } = require('../utils/validators');
 const store = require('../data/store');
+
+const USER_ID_RE = /^[a-zA-Z0-9-_]{3,64}$/;
+
+function validateUserId(userId, res) {
+  if (!USER_ID_RE.test(userId)) {
+    res.status(400).json({ success: false, error: 'userId must be 3–64 alphanumeric characters (hyphens and underscores allowed)' });
+    return false;
+  }
+  return true;
+}
 
 // ─── Catalog ─────────────────────────────────────────────────────────────────
 
@@ -22,7 +25,7 @@ const store = require('../data/store');
  */
 router.get('/catalog', (req, res) => {
   try {
-    const catalog = getActivityCatalog();
+    const catalog = calculator.getActivityCatalog();
     res.json({
       success: true,
       data: catalog,
@@ -48,21 +51,15 @@ router.get('/catalog', (req, res) => {
 router.post('/calculate', validate(footprintSchema), (req, res) => {
   try {
     const { entries, period } = req.validatedBody;
-    const footprint = calculateTotalFootprint(entries);
-    const insights = generateInsights(footprint.total_kg, footprint.by_category, period);
+    const footprint = calculator.calculateTotalFootprint(entries);
+    const insights = calculator.generateInsights(footprint.total_kg, footprint.by_category, period);
 
     res.json({
       success: true,
-      data: {
-        ...footprint,
-        insights
-      }
+      data: { ...footprint, insights }
     });
   } catch (err) {
-    res.status(422).json({
-      success: false,
-      error: err.message || 'Calculation failed'
-    });
+    res.status(422).json({ success: false, error: err.message || 'Calculation failed' });
   }
 });
 
@@ -75,21 +72,15 @@ router.post('/calculate/single', (req, res) => {
   const { category, type, quantity } = req.body || {};
 
   if (!category || !type || quantity === undefined) {
-    return res.status(400).json({
-      success: false,
-      error: 'category, type, and quantity are required'
-    });
+    return res.status(400).json({ success: false, error: 'category, type, and quantity are required' });
   }
 
   if (typeof quantity !== 'number' || quantity < 0) {
-    return res.status(400).json({
-      success: false,
-      error: 'quantity must be a non-negative number'
-    });
+    return res.status(400).json({ success: false, error: 'quantity must be a non-negative number' });
   }
 
   try {
-    const result = calculateEntryEmissions(category, type, quantity);
+    const result = calculator.calculateEntryEmissions(category, type, quantity);
     res.json({ success: true, data: result });
   } catch (err) {
     res.status(422).json({ success: false, error: err.message });
@@ -100,31 +91,21 @@ router.post('/calculate/single', (req, res) => {
 
 /**
  * POST /api/track/:userId
- * Persist footprint entries for a user and return insights.
+ * Persist footprint entries for a user and return cumulative insights.
  */
 router.post('/track/:userId', validate(footprintSchema), (req, res) => {
+  if (!validateUserId(req.params.userId, res)) return;
   const { userId } = req.params;
   const { entries, period } = req.validatedBody;
-
-  // Sanitise userId — alphanumeric + hyphens only
-  if (!/^[a-zA-Z0-9-_]{3,64}$/.test(userId)) {
-    return res.status(400).json({
-      success: false,
-      error: 'userId must be 3–64 alphanumeric characters (hyphens and underscores allowed)'
-    });
-  }
 
   try {
     const saved = store.addEntries(userId, entries, period);
     const allEntries = store.getEntries(userId);
 
-    const footprint = calculateTotalFootprint(allEntries.map(e => ({
-      category: e.category,
-      type: e.type,
-      quantity: e.quantity
-    })));
-
-    const insights = generateInsights(footprint.total_kg, footprint.by_category, 'month');
+    const footprint = calculator.calculateTotalFootprint(
+      allEntries.map(e => ({ category: e.category, type: e.type, quantity: e.quantity }))
+    );
+    const insights = calculator.generateInsights(footprint.total_kg, footprint.by_category, 'month');
 
     res.status(201).json({
       success: true,
@@ -143,39 +124,31 @@ router.post('/track/:userId', validate(footprintSchema), (req, res) => {
 /**
  * GET /api/track/:userId
  * Retrieve all tracked entries and footprint summary for a user.
+ * Query params: ?start=ISO&end=ISO for date filtering
  */
 router.get('/track/:userId', (req, res) => {
+  if (!validateUserId(req.params.userId, res)) return;
   const { userId } = req.params;
   const { start, end } = req.query;
 
-  if (!/^[a-zA-Z0-9-_]{3,64}$/.test(userId)) {
-    return res.status(400).json({ success: false, error: 'Invalid userId format' });
-  }
-
   try {
-    const entries = start || end
+    const entries = (start || end)
       ? store.getEntriesInRange(userId, start || null, end || null)
       : store.getEntries(userId);
 
     if (entries.length === 0) {
-      return res.json({
-        success: true,
-        data: { entries: [], total_kg: 0, by_category: {}, insights: null }
-      });
+      return res.json({ success: true, data: { entries: [], total_kg: 0, by_category: {}, insights: null } });
     }
 
-    const footprint = calculateTotalFootprint(entries.map(e => ({
-      category: e.category,
-      type: e.type,
-      quantity: e.quantity
-    })));
-
-    const insights = generateInsights(footprint.total_kg, footprint.by_category, 'month');
+    const footprint = calculator.calculateTotalFootprint(
+      entries.map(e => ({ category: e.category, type: e.type, quantity: e.quantity }))
+    );
+    const insights = calculator.generateInsights(footprint.total_kg, footprint.by_category, 'month');
 
     res.json({
       success: true,
       data: {
-        entries: entries.map(({ userId: _uid, ...rest }) => rest), // strip internal userId
+        entries: entries.map(({ userId: _uid, ...rest }) => rest),
         ...footprint,
         insights
       }
@@ -186,23 +159,91 @@ router.get('/track/:userId', (req, res) => {
 });
 
 /**
+ * PUT /api/track/:userId/:entryId
+ * Update mutable fields (quantity, notes, date) of a tracked entry.
+ */
+router.put('/track/:userId/:entryId', validate(updateEntrySchema), (req, res) => {
+  if (!validateUserId(req.params.userId, res)) return;
+  const { userId, entryId } = req.params;
+
+  const updated = store.updateEntry(userId, entryId, req.validatedBody);
+  if (!updated) {
+    return res.status(404).json({ success: false, error: 'Entry not found' });
+  }
+
+  res.json({ success: true, data: updated });
+});
+
+/**
  * DELETE /api/track/:userId/:entryId
  * Remove a specific tracked entry.
  */
 router.delete('/track/:userId/:entryId', (req, res) => {
+  if (!validateUserId(req.params.userId, res)) return;
   const { userId, entryId } = req.params;
 
-  if (!/^[a-zA-Z0-9-_]{3,64}$/.test(userId)) {
-    return res.status(400).json({ success: false, error: 'Invalid userId format' });
-  }
-
   const deleted = store.deleteEntry(userId, entryId);
-
   if (!deleted) {
     return res.status(404).json({ success: false, error: 'Entry not found' });
   }
 
   res.json({ success: true, message: 'Entry deleted' });
+});
+
+// ─── Summary & Export ─────────────────────────────────────────────────────────
+
+/**
+ * GET /api/track/:userId/summary
+ * Monthly breakdown of tracked emissions with per-month totals.
+ */
+router.get('/track/:userId/summary', (req, res) => {
+  if (!validateUserId(req.params.userId, res)) return;
+  const { userId } = req.params;
+
+  try {
+    const monthlyData = store.getMonthlySummary(userId);
+    const months = Object.entries(monthlyData)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([month, entries]) => {
+        const footprint = calculator.calculateTotalFootprint(
+          entries.map(e => ({ category: e.category, type: e.type, quantity: e.quantity }))
+        );
+        return { month, entry_count: entries.length, ...footprint };
+      });
+
+    res.json({ success: true, data: { months, total_months: months.length } });
+  } catch (err) {
+    res.status(500).json({ success: false, error: 'Failed to generate summary' });
+  }
+});
+
+/**
+ * GET /api/track/:userId/export
+ * Download all tracked entries as a CSV file.
+ */
+router.get('/track/:userId/export', (req, res) => {
+  if (!validateUserId(req.params.userId, res)) return;
+  const { userId } = req.params;
+
+  try {
+    const entries = store.getEntries(userId);
+    const lines = ['id,category,type,quantity,period,kg_co2e,created_at'];
+
+    for (const e of entries) {
+      let kg_co2e = 0;
+      try {
+        kg_co2e = calculator.calculateEntryEmissions(e.category, e.type, e.quantity).kg_co2e;
+      } catch (_) { /* unknown type — emit 0 */ }
+
+      lines.push([e.id, e.category, e.type, e.quantity, e.period || '', kg_co2e, e.created_at].join(','));
+    }
+
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', `attachment; filename="carbontrace-${userId}.csv"`);
+    res.send(lines.join('\n'));
+  } catch (err) {
+    res.status(500).json({ success: false, error: 'Failed to export data' });
+  }
 });
 
 // ─── Insights & Plan ──────────────────────────────────────────────────────────
@@ -223,7 +264,7 @@ router.post('/insights', (req, res) => {
   }
 
   try {
-    const insights = generateInsights(total_kg, by_category, period || 'month');
+    const insights = calculator.generateInsights(total_kg, by_category, period || 'month');
     res.json({ success: true, data: insights });
   } catch (err) {
     res.status(422).json({ success: false, error: err.message });
@@ -238,7 +279,7 @@ router.post('/insights', (req, res) => {
 router.post('/plan', validate(reductionPlanSchema), (req, res) => {
   try {
     const { by_category, ambition } = req.validatedBody;
-    const plan = getReductionPlan(by_category, ambition);
+    const plan = calculator.getReductionPlan(by_category, ambition);
     res.json({ success: true, data: { ambition, actions: plan } });
   } catch (err) {
     res.status(422).json({ success: false, error: err.message });

@@ -272,6 +272,113 @@ const EMISSION_FACTORS = {
       label: 'Composted food waste',
       icon: '🌱'
     }
+  },
+
+  water: {
+    shower: {
+      factor: 0.054,       // kg CO2e per minute (hot water heating)
+      unit: 'minutes',
+      label: 'Shower',
+      description: 'Hot shower (energy for water heating)',
+      icon: '🚿'
+    },
+    bath: {
+      factor: 0.6,         // kg CO2e per bath
+      unit: 'bath',
+      label: 'Bath',
+      description: 'Full bathtub of hot water',
+      icon: '🛁'
+    },
+    washing_machine: {
+      factor: 0.6,         // kg CO2e per warm wash cycle
+      unit: 'wash',
+      label: 'Washing machine',
+      description: 'Warm/hot wash cycle',
+      icon: '🫧'
+    },
+    dishwasher: {
+      factor: 0.7,         // kg CO2e per full cycle
+      unit: 'run',
+      label: 'Dishwasher',
+      description: 'Full dishwasher cycle',
+      icon: '🍽️'
+    }
+  },
+
+  digital: {
+    streaming_hd: {
+      factor: 0.036,       // kg CO2e per hour (HD streaming, global average)
+      unit: 'hours',
+      label: 'HD video streaming',
+      description: 'Netflix, YouTube HD',
+      icon: '📺'
+    },
+    streaming_4k: {
+      factor: 0.054,       // kg CO2e per hour (4K streaming)
+      unit: 'hours',
+      label: '4K video streaming',
+      description: '4K/UHD streaming',
+      icon: '📺'
+    },
+    video_call: {
+      factor: 0.018,       // kg CO2e per hour
+      unit: 'hours',
+      label: 'Video call',
+      description: 'Zoom, Teams, Meet',
+      icon: '📹'
+    },
+    social_media: {
+      factor: 0.01,        // kg CO2e per hour
+      unit: 'hours',
+      label: 'Social media browsing',
+      description: 'Instagram, X, Facebook',
+      icon: '📱'
+    },
+    gaming_console: {
+      factor: 0.12,        // kg CO2e per hour (modern console at 150 W)
+      unit: 'hours',
+      label: 'Console gaming',
+      description: 'PS5, Xbox Series X',
+      icon: '🎮'
+    },
+    gaming_pc: {
+      factor: 0.25,        // kg CO2e per hour (high-end gaming PC ~300 W)
+      unit: 'hours',
+      label: 'PC gaming',
+      description: 'High-end gaming PC',
+      icon: '🖥️'
+    }
+  },
+
+  pets: {
+    dog_large: {
+      factor: 64.2,        // kg CO2e per pet per month (~770 kg/year amortised)
+      unit: 'pet',
+      label: 'Large dog',
+      description: 'Food, vet, grooming (~770 kg CO₂e/year)',
+      icon: '🐕'
+    },
+    dog_small: {
+      factor: 33.3,        // kg CO2e per pet per month (~400 kg/year)
+      unit: 'pet',
+      label: 'Small dog',
+      description: 'Food, vet, care (~400 kg CO₂e/year)',
+      icon: '🐕'
+    },
+    cat: {
+      factor: 25.8,        // kg CO2e per pet per month (~310 kg/year)
+      unit: 'pet',
+      label: 'Cat',
+      description: 'Food, vet, care (~310 kg CO₂e/year)',
+      icon: '🐈'
+    },
+    rabbit: {
+      factor: 8.3,         // kg CO2e per pet per month (~100 kg/year)
+      unit: 'pet',
+      label: 'Rabbit',
+      description: 'Food and care (~100 kg CO₂e/year)',
+      icon: '🐇'
+    }
   }
 };
 
@@ -322,6 +429,23 @@ const REDUCTION_TIPS = {
     { tip: 'Start composting food scraps', saving_kg_per_month: 3, difficulty: 'easy' },
     { tip: 'Set up a home recycling system', saving_kg_per_month: 5, difficulty: 'easy' },
     { tip: 'Bring reusable bags and avoid single-use plastic', saving_kg_per_month: 2, difficulty: 'easy' }
+  ],
+  water: [
+    { tip: 'Shorten showers by 2 minutes', saving_kg_per_month: 3.5, difficulty: 'easy' },
+    { tip: 'Switch to cold or warm washes for laundry', saving_kg_per_month: 2, difficulty: 'easy' },
+    { tip: 'Fix leaking taps promptly', saving_kg_per_month: 1, difficulty: 'easy' },
+    { tip: 'Install a low-flow showerhead', saving_kg_per_year: 20, difficulty: 'medium' }
+  ],
+  digital: [
+    { tip: 'Lower streaming quality from 4K to HD', saving_kg_per_month: 2, difficulty: 'easy' },
+    { tip: 'Turn off camera on audio-only calls', saving_kg_per_month: 1.5, difficulty: 'easy' },
+    { tip: 'Enable dark mode to reduce screen energy', saving_kg_per_month: 0.5, difficulty: 'easy' },
+    { tip: 'Delete unused cloud data and old emails', saving_kg_per_year: 5, difficulty: 'easy' }
+  ],
+  pets: [
+    { tip: 'Choose eco-certified or sustainable pet food brands', saving_kg_per_year: 50, difficulty: 'easy' },
+    { tip: 'Try insect-based protein pet food', saving_kg_per_year: 100, difficulty: 'medium' },
+    { tip: 'Reduce single-use packaging in pet products', saving_kg_per_year: 20, difficulty: 'easy' }
   ]
 };
 

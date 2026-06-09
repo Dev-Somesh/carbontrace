@@ -80,8 +80,47 @@ function getEntriesInRange(userId, startDate, endDate) {
 }
 
 /**
+ * Update mutable fields of a tracked entry
+ * @param {string} userId
+ * @param {string} entryId
+ * @param {{ quantity?: number, notes?: string, date?: string }} updates
+ * @returns {Object|null} Updated entry, or null if not found
+ */
+function updateEntry(userId, entryId, updates) {
+  const entries = store.get(userId);
+  if (!entries) return null;
+
+  const index = entries.findIndex(e => e.id === entryId);
+  if (index === -1) return null;
+
+  if (updates.quantity !== undefined) entries[index].quantity = updates.quantity;
+  if (updates.notes    !== undefined) entries[index].notes    = updates.notes;
+  if (updates.date     !== undefined) entries[index].created_at = updates.date;
+
+  return entries[index];
+}
+
+/**
+ * Group all entries for a user by calendar month (YYYY-MM)
+ * @param {string} userId
+ * @returns {Object} month string → array of entries
+ */
+function getMonthlySummary(userId) {
+  const entries = getEntries(userId);
+  const months = {};
+
+  for (const e of entries) {
+    const key = String(e.created_at).slice(0, 7); // YYYY-MM
+    if (!months[key]) months[key] = [];
+    months[key].push(e);
+  }
+
+  return months;
+}
+
+/**
  * Get all distinct userIds (for admin/stats purposes)
- * @returns {Array}
+ * @returns {number}
  */
 function getUserCount() {
   return store.size;
@@ -99,7 +138,9 @@ module.exports = {
   getEntries,
   addEntries,
   deleteEntry,
+  updateEntry,
   getEntriesInRange,
+  getMonthlySummary,
   getUserCount,
   clearUserData
 };

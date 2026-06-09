@@ -32,6 +32,15 @@ const footprintSchema = Joi.object({
 });
 
 /**
+ * Schema for updating mutable fields of a tracked entry (PUT)
+ */
+const updateEntrySchema = Joi.object({
+  quantity: Joi.number().min(0).max(100000).optional(),
+  notes:    Joi.string().max(500).optional().allow(''),
+  date:     Joi.string().isoDate().optional()
+}).min(1).messages({ 'object.min': 'Provide at least one field to update (quantity, notes, date)' });
+
+/**
  * Schema for reduction plan request
  */
 const reductionPlanSchema = Joi.object({
@@ -98,6 +107,7 @@ module.exports = {
   validate,
   footprintSchema,
   reductionPlanSchema,
+  updateEntrySchema,
   activityEntrySchema,
   validateCategoryTypePair
 };

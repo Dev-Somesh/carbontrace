@@ -116,6 +116,60 @@ describe('getUserCount', () => {
   });
 });
 
+describe('updateEntry', () => {
+  test('returns null for unknown user', () => {
+    expect(store.updateEntry('nobody', 'any-id', { quantity: 5 })).toBeNull();
+  });
+
+  test('returns null when entry id not found', () => {
+    store.addEntries(USER, [{ category: 'food', type: 'beef', quantity: 1 }]);
+    expect(store.updateEntry(USER, 'nonexistent-id', { quantity: 5 })).toBeNull();
+  });
+
+  test('updates quantity', () => {
+    const [entry] = store.addEntries(USER, [{ category: 'food', type: 'beef', quantity: 1 }]);
+    const updated = store.updateEntry(USER, entry.id, { quantity: 10 });
+    expect(updated.quantity).toBe(10);
+  });
+
+  test('updates notes', () => {
+    const [entry] = store.addEntries(USER, [{ category: 'food', type: 'beef', quantity: 1 }]);
+    const updated = store.updateEntry(USER, entry.id, { notes: 'lunch' });
+    expect(updated.notes).toBe('lunch');
+  });
+
+  test('updates date', () => {
+    const [entry] = store.addEntries(USER, [{ category: 'food', type: 'beef', quantity: 1 }]);
+    const updated = store.updateEntry(USER, entry.id, { date: '2024-03-01' });
+    expect(updated.created_at).toBe('2024-03-01');
+  });
+
+  test('ignores undefined fields', () => {
+    const [entry] = store.addEntries(USER, [{ category: 'food', type: 'beef', quantity: 5 }]);
+    const updated = store.updateEntry(USER, entry.id, {});
+    expect(updated.quantity).toBe(5);
+  });
+});
+
+describe('getMonthlySummary', () => {
+  test('returns empty object for user with no entries', () => {
+    expect(store.getMonthlySummary('nobody')).toEqual({});
+  });
+
+  test('groups entries by YYYY-MM', () => {
+    store.addEntries(USER, [
+      { category: 'food', type: 'beef', quantity: 1, date: '2024-01-10T00:00:00.000Z' },
+      { category: 'food', type: 'chicken', quantity: 1, date: '2024-01-20T00:00:00.000Z' },
+      { category: 'food', type: 'pork', quantity: 1, date: '2024-02-05T00:00:00.000Z' }
+    ]);
+    const summary = store.getMonthlySummary(USER);
+    expect(Object.keys(summary)).toContain('2024-01');
+    expect(Object.keys(summary)).toContain('2024-02');
+    expect(summary['2024-01']).toHaveLength(2);
+    expect(summary['2024-02']).toHaveLength(1);
+  });
+});
+
 describe('clearUserData', () => {
   test('removes all entries for the user', () => {
     store.addEntries(USER, [{ category: 'food', type: 'beef', quantity: 1 }]);
