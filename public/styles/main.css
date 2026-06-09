@@ -18,6 +18,16 @@
   --ink:    #1c2420;      /* Near-black text */
   --stone:  #6b7c73;      /* Muted text */
   --border: #d0e4d8;      /* Subtle borders */
+
+  /* Category color tokens */
+  --cat-transport: #2d6a4f;
+  --cat-energy:    #f4a261;
+  --cat-food:      #e76f51;
+  --cat-shopping:  #457b9d;
+  --cat-waste:     #52b788;
+  --cat-water:     #48cae4;
+  --cat-digital:   #7209b7;
+  --cat-pets:      #f72585;
   --danger: #c0392b;
   --danger-bg: #fdf0ef;
 
@@ -447,4 +457,235 @@ nav { display: flex; gap: var(--sp-1); flex-wrap: wrap; flex: 1; }
   .summary-actions { flex-direction: column; }
   .plan-controls { flex-direction: column; align-items: flex-start; }
   .insights-grid { grid-template-columns: 1fr; }
+}
+
+/* ── Tracker Filter Bar ──────────────────────────────────────────────────────── */
+.tracker-filter { margin-bottom: var(--sp-4); }
+
+.filter-row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-3);
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+.filter-group label { font-size: var(--text-xs); color: var(--stone); font-weight: 500; }
+.filter-group input[type="date"] {
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: var(--text-sm);
+  color: var(--ink);
+  background: var(--chalk);
+}
+.filter-group input[type="date"]:focus { outline: 2px solid var(--leaf); outline-offset: 1px; }
+
+.filter-presets {
+  display: flex;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+.preset-btn {
+  padding: var(--sp-1) var(--sp-3);
+  background: var(--mist);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  font-size: var(--text-xs);
+  color: var(--forest);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+  min-height: 32px;
+}
+.preset-btn:hover { background: var(--leaf); color: #fff; border-color: var(--leaf); }
+.preset-btn:focus-visible { outline: 2px solid var(--leaf); outline-offset: 2px; }
+
+/* ── Monthly Trend Chart ─────────────────────────────────────────────────────── */
+.monthly-chart-card { margin-top: var(--sp-5); }
+
+.month-bars { display: flex; flex-direction: column; gap: var(--sp-3); margin-top: var(--sp-3); }
+
+.month-bar-row {
+  display: grid;
+  grid-template-columns: 64px 1fr 72px 56px;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.month-label { font-size: var(--text-xs); color: var(--stone); font-weight: 500; white-space: nowrap; }
+
+.month-bar-bg {
+  background: var(--mist);
+  border-radius: 4px;
+  height: 12px;
+  overflow: hidden;
+}
+.month-bar {
+  height: 100%;
+  background: var(--leaf);
+  border-radius: 4px;
+  transition: width 0.35s ease;
+  min-width: 4px;
+}
+
+.month-value { font-size: var(--text-xs); font-weight: 600; color: var(--ink); text-align: right; }
+.month-count  { font-size: var(--text-xs); color: var(--stone); text-align: right; }
+
+/* ── Confirm Modal ───────────────────────────────────────────────────────────── */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(28,36,32,0.5);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 600;
+  animation: fadeIn 0.1s ease;
+}
+.modal-overlay.hidden { display: none; }
+
+@keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
+
+.modal-box {
+  background: #fff;
+  border-radius: 12px;
+  padding: var(--sp-6);
+  max-width: 360px;
+  width: 90%;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.16);
+}
+
+.modal-msg {
+  font-size: var(--text-base);
+  font-weight: 500;
+  color: var(--ink);
+  margin-bottom: var(--sp-5);
+  line-height: 1.5;
+}
+
+.modal-actions { display: flex; gap: var(--sp-3); justify-content: flex-end; }
+
+.btn-danger {
+  background: var(--danger);
+  color: #fff;
+  border: none;
+}
+.btn-danger:hover { background: #b83b3b; }
+
+/* ── Donut Chart Classes ─────────────────────────────────────────────────────── */
+.donut-card { grid-column: 1 / -1; }
+
+.donut-layout {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-6);
+  flex-wrap: wrap;
+  margin-top: var(--sp-3);
+}
+
+.donut-legend {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  flex: 1;
+  min-width: 140px;
+}
+
+.donut-legend-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--text-sm);
+}
+
+.donut-swatch {
+  width: 12px; height: 12px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.donut-cat { flex: 1; color: var(--stone); }
+.donut-val { font-weight: 600; color: var(--ink); white-space: nowrap; }
+
+.donut-center-val {
+  font-size: 14px;
+  font-weight: 700;
+  fill: var(--ink);
+  font-family: 'DM Sans', sans-serif;
+}
+.donut-center-unit {
+  font-size: 9px;
+  fill: var(--stone);
+  font-family: 'DM Sans', sans-serif;
+}
+
+/* ── Tracker Summary Strip ───────────────────────────────────────────────────── */
+.tracker-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-5);
+  flex-wrap: wrap;
+}
+.tracker-summary-total {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: var(--sp-5);
+  border-right: 1px solid var(--border);
+}
+.tracker-summary-total strong { font-size: 1.2rem; color: var(--forest); }
+.tracker-summary-total small,
+.tracker-summary-cat small { font-size: var(--text-xs); color: var(--stone); }
+.tracker-summary-cat {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-direction: column;
+}
+.tracker-summary-cat strong { font-size: var(--text-sm); color: var(--ink); }
+.tracker-cat-swatch { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+.tracker-actions { display: flex; gap: var(--sp-3); margin-top: var(--sp-4); }
+
+/* ── Delete button touch target ──────────────────────────────────────────────── */
+.te-del {
+  min-width: 44px;
+  min-height: 44px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  color: var(--danger);
+  transition: background 0.15s;
+  flex-shrink: 0;
+}
+.te-del:hover { background: rgba(var(--danger-rgb, 193,53,53),0.1); }
+.te-del:focus-visible { outline: 2px solid var(--danger); outline-offset: 2px; }
+
+/* ── Plan savings banner ─────────────────────────────────────────────────────── */
+.plan-savings-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  background: var(--mist);
+  border-left: 4px solid var(--leaf);
+}
+.plan-savings-banner strong { font-size: 1.05rem; color: var(--forest); }
+
+/* ── Utility helpers ─────────────────────────────────────────────────────────── */
+.insight-sub  { font-size: var(--text-sm); color: var(--stone); margin-top: var(--sp-2); }
+.insight-annual { margin-top: var(--sp-3); font-size: var(--text-sm); }
+
+@media (max-width: 640px) {
+  .month-bar-row { grid-template-columns: 48px 1fr 60px; }
+  .month-count { display: none; }
+  .filter-row { flex-direction: column; align-items: flex-start; }
+  .tracker-summary-total { border-right: none; border-bottom: 1px solid var(--border); padding-right: 0; padding-bottom: var(--sp-3); width: 100%; }
+  .donut-layout { flex-direction: column; }
 }
