@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="CarbonTrace – Track, understand, and reduce your personal carbon footprint with personalised insights." />
+  <meta name="theme-color" content="#1a3d2e" />
+  <title>CarbonTrace – Know Your Carbon Footprint</title>
+
+  <!-- Preconnect for fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="styles/main.css" />
+</head>
+<body>
+
+<!-- Skip navigation for accessibility -->
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<header class="site-header" role="banner">
+  <div class="container header-inner">
+    <a href="/" class="logo" aria-label="CarbonTrace home">
+      <span class="logo-icon" aria-hidden="true">🌿</span>
+      <span class="logo-text">CarbonTrace</span>
+    </a>
+    <nav aria-label="Primary navigation">
+      <button class="nav-btn active" data-view="calculator" aria-current="page">Calculate</button>
+      <button class="nav-btn" data-view="tracker">My Tracker</button>
+      <button class="nav-btn" data-view="insights">Insights</button>
+      <button class="nav-btn" data-view="plan">Action Plan</button>
+    </nav>
+    <div class="header-user">
+      <label for="userId-input" class="sr-only">Your user ID</label>
+      <input id="userId-input" type="text" placeholder="Enter your user ID" maxlength="64" aria-label="User ID for tracking" autocomplete="off" />
+    </div>
+  </div>
+</header>
+
+<main id="main-content">
+
+  <!-- ── CALCULATOR VIEW ── -->
+  <section id="view-calculator" class="view active" aria-label="Carbon footprint calculator">
+    <div class="container">
+      <div class="view-header">
+        <h1 class="display-heading">What's your footprint?</h1>
+        <p class="subheading">Add your daily activities and see their climate impact in real time.</p>
+      </div>
+
+      <div class="calc-layout">
+        <!-- Activity Form -->
+        <div class="card form-card" role="region" aria-label="Add activity">
+          <h2 class="card-title">Add an Activity</h2>
+
+          <div class="form-group">
+            <label for="category-select">Category</label>
+            <select id="category-select" aria-required="true">
+              <option value="">Select a category…</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="type-select">Activity type</label>
+            <select id="type-select" disabled aria-required="true" aria-describedby="type-hint">
+              <option value="">Select a type…</option>
+            </select>
+            <span id="type-hint" class="field-hint"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="quantity-input">Quantity <span id="unit-label" class="unit-badge"></span></label>
+            <input id="quantity-input" type="number" min="0" step="any" placeholder="e.g. 15" aria-required="true" disabled />
+          </div>
+
+          <div class="form-group">
+            <label for="period-select">This quantity is per</label>
+            <select id="period-select">
+              <option value="day">Day</option>
+              <option value="week">Week</option>
+              <option value="month" selected>Month</option>
+              <option value="year">Year</option>
+            </select>
+          </div>
+
+          <button id="add-entry-btn" class="btn btn-primary btn-full" disabled>
+            Add to calculation
+          </button>
+        </div>
+
+        <!-- Results Panel -->
+        <div class="results-panel" role="region" aria-label="Calculation results" aria-live="polite">
+          <div id="entries-list" class="entries-list" aria-label="Added activities">
+            <div class="empty-state">
+              <span aria-hidden="true" class="empty-icon">🌍</span>
+              <p>Add activities to see your footprint.</p>
+            </div>
+          </div>
+
+          <div id="footprint-summary" class="footprint-summary hidden" aria-live="polite">
+            <div class="summary-total">
+              <span class="total-value" id="total-kg-display">0</span>
+              <span class="total-unit">kg CO₂e</span>
+              <span class="total-period" id="total-period-label">this month</span>
+            </div>
+            <div id="category-breakdown" class="category-breakdown" aria-label="Emissions by category"></div>
+            <div class="summary-actions">
+              <button id="calculate-btn" class="btn btn-primary">Calculate &amp; get insights</button>
+              <button id="save-btn" class="btn btn-secondary">Save to tracker</button>
+              <button id="clear-btn" class="btn btn-ghost">Clear all</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── INSIGHTS VIEW ── -->
+  <section id="view-insights" class="view hidden" aria-label="Footprint insights">
+    <div class="container">
+      <div class="view-header">
+        <h1 class="display-heading">Your Footprint Analysis</h1>
+        <p class="subheading">Understanding where your emissions come from is the first step to reducing them.</p>
+      </div>
+      <div id="insights-content" class="insights-grid" aria-live="polite">
+        <div class="empty-state card">
+          <span aria-hidden="true" class="empty-icon">📊</span>
+          <p>Calculate your footprint first to see personalised insights.</p>
+          <button class="btn btn-primary" data-view="calculator">Go to Calculator</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── TRACKER VIEW ── -->
+  <section id="view-tracker" class="view hidden" aria-label="Activity tracker">
+    <div class="container">
+      <div class="view-header">
+        <h1 class="display-heading">Your Tracker</h1>
+        <p class="subheading">A record of all your logged activities. Set a User ID to persist data.</p>
+      </div>
+      <div id="tracker-content" aria-live="polite">
+        <div class="empty-state card">
+          <span aria-hidden="true" class="empty-icon">📋</span>
+          <p>No tracked entries yet. Add a User ID and save activities from the calculator.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── PLAN VIEW ── -->
+  <section id="view-plan" class="view hidden" aria-label="Reduction action plan">
+    <div class="container">
+      <div class="view-header">
+        <h1 class="display-heading">Your Action Plan</h1>
+        <p class="subheading">Personalised steps to lower your footprint, sorted by impact.</p>
+      </div>
+
+      <div class="plan-controls card">
+        <label for="ambition-select"><strong>My ambition level:</strong></label>
+        <select id="ambition-select">
+          <option value="low">Easy wins only</option>
+          <option value="medium" selected>Balanced effort</option>
+          <option value="high">Maximum impact</option>
+        </select>
+        <button id="get-plan-btn" class="btn btn-primary">Generate my plan</button>
+      </div>
+
+      <div id="plan-content" aria-live="polite">
+        <div class="empty-state card">
+          <span aria-hidden="true" class="empty-icon">🗺️</span>
+          <p>Calculate your footprint first to get a personalised plan.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- Toast notification -->
+<div id="toast" class="toast hidden" role="alert" aria-live="assertive" aria-atomic="true"></div>
+
+<!-- Loading overlay -->
+<div id="loading" class="loading-overlay hidden" aria-hidden="true">
+  <div class="spinner" role="status"><span class="sr-only">Loading…</span></div>
+</div>
+
+<footer class="site-footer" role="contentinfo">
+  <div class="container">
+    <p>Emission factors from <abbr title="Environmental Protection Agency">EPA</abbr>, <abbr title="Intergovernmental Panel on Climate Change">IPCC</abbr> AR6, and <abbr title="International Energy Agency">IEA</abbr> 2023.</p>
+    <p class="footer-note">CarbonTrace — built for awareness, not perfection.</p>
+  </div>
+</footer>
+
+<script src="js/app.js"></script>
+</body>
+</html>
