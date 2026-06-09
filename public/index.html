@@ -71,6 +71,7 @@
           <div class="form-group">
             <label for="quantity-input">Quantity <span id="unit-label" class="unit-badge"></span></label>
             <input id="quantity-input" type="number" min="0" step="any" placeholder="e.g. 15" aria-required="true" disabled />
+            <span id="live-preview" class="live-preview hidden" aria-live="polite"></span>
           </div>
 
           <div class="form-group">
@@ -228,6 +229,58 @@
     <p class="footer-note">CarbonTrace — built for awareness, not perfection.</p>
   </div>
 </footer>
+
+<!-- Mobile bottom navigation (hidden on desktop via CSS) -->
+<nav class="bottom-nav" aria-label="Mobile navigation">
+  <button class="bnav-btn active" data-view="calculator" aria-current="page">
+    <span class="bnav-icon" aria-hidden="true">🔢</span>
+    <span class="bnav-label">Calculate</span>
+  </button>
+  <button class="bnav-btn" data-view="tracker">
+    <span class="bnav-icon" aria-hidden="true">📋</span>
+    <span class="bnav-label">Tracker</span>
+  </button>
+  <button class="bnav-btn" data-view="insights">
+    <span class="bnav-icon" aria-hidden="true">📊</span>
+    <span class="bnav-label">Insights</span>
+  </button>
+  <button class="bnav-btn" data-view="plan">
+    <span class="bnav-icon" aria-hidden="true">🗺️</span>
+    <span class="bnav-label">Plan</span>
+  </button>
+</nav>
+
+<!-- Onboarding modal (first visit only) -->
+<div id="onboard-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="onboard-title">
+  <div class="modal-box onboard-box">
+    <div class="onboard-hero" aria-hidden="true">🌿</div>
+    <h2 id="onboard-title" class="onboard-title">Welcome to CarbonTrace</h2>
+    <div class="onboard-steps">
+      <div class="onboard-step">
+        <span class="onboard-num" aria-hidden="true">1</span>
+        <div>
+          <strong>Add your activities</strong>
+          <p>Log transport, food, energy, water, digital use, pets and more in the Calculator.</p>
+        </div>
+      </div>
+      <div class="onboard-step">
+        <span class="onboard-num" aria-hidden="true">2</span>
+        <div>
+          <strong>Calculate &amp; explore</strong>
+          <p>Get your sustainability rating, see how you compare globally, and understand your impact.</p>
+        </div>
+      </div>
+      <div class="onboard-step">
+        <span class="onboard-num" aria-hidden="true">3</span>
+        <div>
+          <strong>Set a User ID to save</strong>
+          <p>Type any ID in the top-right corner to persist your entries and track progress over time.</p>
+        </div>
+      </div>
+    </div>
+    <button id="onboard-dismiss" class="btn btn-primary btn-full mt-4">Get started →</button>
+  </div>
+</div>
 
 <script src="js/app.js"></script>
 </body>

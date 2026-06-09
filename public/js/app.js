@@ -13,8 +13,15 @@ const state = {
   trackerFilter: { start: null, end: null }
 };
 
+// ─── Utilities ────────────────────────────────────────────────────────────────
+function debounce(fn, ms) {
+  let t;
+  return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+}
+
 // ─── Persistence ──────────────────────────────────────────────────────────────
 const LS_USER_KEY      = 'carbontrace_userId';
+const LS_ONBOARD_KEY   = 'carbontrace_onboarded';
 const SS_ENTRIES_KEY   = 'carbontrace_entries';
 const SS_FOOTPRINT_KEY = 'carbontrace_footprint';
 
@@ -80,7 +87,10 @@ const els = {
   confirmModal:      $('confirm-modal'),
   confirmMsg:        $('confirm-msg'),
   confirmYes:        $('confirm-yes'),
-  confirmNo:         $('confirm-no')
+  confirmNo:         $('confirm-no'),
+  livePreview:       $('live-preview'),
+  onboardModal:      $('onboard-modal'),
+  onboardDismiss:    $('onboard-dismiss')
 };
 
 // ─── API Client ───────────────────────────────────────────────────────────────
@@ -142,7 +152,7 @@ function showConfirm(message, yesLabel = 'Delete') {
 function switchView(viewName) {
   state.currentView = viewName;
   document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
-  document.querySelectorAll('.nav-btn').forEach(b => {
+  document.querySelectorAll('.nav-btn, .bnav-btn').forEach(b => {
     b.classList.toggle('active', b.dataset.view === viewName);
     b.setAttribute('aria-current', b.dataset.view === viewName ? 'page' : 'false');
   });
@@ -191,6 +201,7 @@ function populateTypeSelect(category) {
   els.addEntryBtn.disabled = true;
   els.unitLabel.textContent = '';
   els.typeHint.textContent = '';
+  els.livePreview.classList.add('hidden');
   if (!category || !state.catalog?.[category]) return;
   for (const item of state.catalog[category]) {
     const opt = document.createElement('option');
@@ -221,7 +232,7 @@ els.typeSelect.addEventListener('change', e => {
   updateAddButton();
 });
 
-els.quantityInput.addEventListener('input', updateAddButton);
+els.quantityInput.addEventListener('input', () => { updateAddButton(); debouncedPreview(); });
 els.quantityInput.addEventListener('keydown', e => {
   if (e.key === 'Enter' && !els.addEntryBtn.disabled) els.addEntryBtn.click();
 });
@@ -230,6 +241,29 @@ function updateAddButton() {
   const qty = parseFloat(els.quantityInput.value);
   els.addEntryBtn.disabled = !els.typeSelect.value || isNaN(qty) || qty < 0;
 }
+
+// ─── Live Emission Preview ────────────────────────────────────────────────────
+async function fetchLivePreview() {
+  const category = els.categorySelect.value;
+  const type     = els.typeSelect.value;
+  const quantity = parseFloat(els.quantityInput.value);
+  if (!category || !type || isNaN(quantity) || quantity < 0) {
+    els.livePreview.classList.add('hidden');
+    return;
+  }
+  try {
+    const data = await apiFetch('/calculate/single', {
+      method: 'POST',
+      body: JSON.stringify({ category, type, quantity })
+    });
+    els.livePreview.textContent = `≈ ${data.data.kg_co2e.toFixed(3)} kg CO₂e`;
+    els.livePreview.classList.remove('hidden');
+  } catch (_) {
+    els.livePreview.classList.add('hidden');
+  }
+}
+
+const debouncedPreview = debounce(fetchLivePreview, 280);
 
 // ─── userId persistence ───────────────────────────────────────────────────────
 els.userId.addEventListener('blur',   () => saveUserId(els.userId.value.trim()));
@@ -570,7 +604,8 @@ function renderTracker(data, userId) {
         </div>
         <span class="te-co2">${kg} kg</span>
         <span class="te-date">${date}</span>
-        <button class="te-del" data-id="${e.id}" aria-label="Delete ${escHtml(label)}">🗑</button>
+        <button class="te-edit" data-id="${e.id}" data-qty="${e.quantity}" data-unit="${escHtml(unit)}" aria-label="Edit quantity for ${escHtml(label)}">✏</button>
+        <button class="te-del"  data-id="${e.id}" aria-label="Delete ${escHtml(label)}">🗑</button>
       </div>`;
   }).join('');
 
@@ -600,6 +635,55 @@ function renderTracker(data, userId) {
       } catch (err) {
         showToast(err.message, 'error');
       }
+    });
+  });
+
+  els.trackerContent.querySelectorAll('.te-edit').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const row = btn.closest('.tracker-entry-row');
+      if (row.classList.contains('editing')) return;
+      row.classList.add('editing');
+
+      const entryId    = btn.dataset.id;
+      const currentQty = btn.dataset.qty;
+      const unit       = btn.dataset.unit;
+
+      const editForm = document.createElement('div');
+      editForm.className = 'te-edit-form';
+      editForm.innerHTML = `
+        <input type="number" class="te-qty-input" value="${currentQty}" min="0" step="any"
+               aria-label="New quantity" />
+        <span class="te-edit-unit">${unit}</span>
+        <button class="btn btn-primary btn-sm te-save-btn">Save</button>
+        <button class="btn btn-ghost   btn-sm te-cancel-btn">Cancel</button>`;
+      row.appendChild(editForm);
+
+      const qtyInput = editForm.querySelector('.te-qty-input');
+      qtyInput.focus();
+      qtyInput.select();
+
+      const cancel = () => { row.classList.remove('editing'); editForm.remove(); };
+      editForm.querySelector('.te-cancel-btn').addEventListener('click', cancel);
+      qtyInput.addEventListener('keydown', e => { if (e.key === 'Escape') cancel(); });
+
+      const save = async () => {
+        const newQty = parseFloat(qtyInput.value);
+        if (isNaN(newQty) || newQty < 0) { showToast('Enter a valid quantity.', 'error'); return; }
+        const uid = els.userId.value.trim();
+        try {
+          await apiFetch(`/track/${encodeURIComponent(uid)}/${entryId}`, {
+            method: 'PUT',
+            body:   JSON.stringify({ quantity: newQty })
+          });
+          showToast('Entry updated.', 'success');
+          loadTracker();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      };
+
+      editForm.querySelector('.te-save-btn').addEventListener('click', save);
+      qtyInput.addEventListener('keydown', e => { if (e.key === 'Enter') save(); });
     });
   });
 }
@@ -742,6 +826,21 @@ function escHtml(str) {
   return d.innerHTML;
 }
 
+// ─── Onboarding ───────────────────────────────────────────────────────────────
+function checkOnboarding() {
+  try {
+    if (localStorage.getItem(LS_ONBOARD_KEY)) return;
+    els.onboardModal.classList.remove('hidden');
+    els.onboardDismiss.addEventListener('click', () => {
+      els.onboardModal.classList.add('hidden');
+      try { localStorage.setItem(LS_ONBOARD_KEY, '1'); } catch (_) {}
+    }, { once: true });
+    els.onboardModal.addEventListener('keydown', e => {
+      if (e.key === 'Escape') els.onboardDismiss.click();
+    }, { once: true });
+  } catch (_) {}
+}
+
 // ─── Init ─────────────────────────────────────────────────────────────────────
 async function init() {
   els.userId.value = loadUserId();
@@ -751,10 +850,10 @@ async function init() {
     renderEntriesList();
     renderQuickSummary();
   }
-  // Restore insights if we have a saved footprint (Plan works after refresh)
   if (state.lastFootprint?.insights && state.lastFootprint?.by_category) {
     renderInsights(state.lastFootprint.insights, state.lastFootprint.by_category);
   }
+  checkOnboarding();
 }
 
 init();
